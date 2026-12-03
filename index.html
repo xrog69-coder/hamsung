@@ -404,13 +404,13 @@ footer b{color:var(--bg)}
         </form>
 
         <div class="done" id="dn" aria-live="polite">
-          <h3>신청서가 작성되었습니다</h3>
-          <p>아래 내용을 복사해 함성투자 네이버 카페의 스터디 신청 게시판에 올려 주세요. 운영진이 확인 후 연락드립니다.</p>
+          <h3 id="dh">신청이 접수되었습니다</h3>
+          <p id="dp">감사합니다. 운영진이 확인 후 남겨 주신 연락처로 연락드립니다. 스터디 공지는 네이버 카페에서도 확인하실 수 있어요.</p>
           <pre id="sm"></pre>
           <div class="cta" style="margin-top:0">
-            <button class="btn b-ink" type="button" id="cp">신청서 복사</button>
-            <a class="btn b-yel" href="https://cafe.naver.com/cogrowth" target="_blank" rel="noopener">네이버 카페 열기</a>
-            <button class="btn" type="button" id="bk" style="border-color:var(--line)">다시 작성</button>
+            <a class="btn b-yel" href="https://cafe.naver.com/cogrowth" target="_blank" rel="noopener">네이버 카페 가입하기</a>
+            <button class="btn b-ink" type="button" id="cp" hidden>신청서 복사</button>
+            <button class="btn" type="button" id="bk" style="border-color:var(--line)">새 신청서 작성</button>
           </div>
           <p class="note" id="cpm"></p>
         </div>
@@ -489,7 +489,10 @@ footer b{color:var(--bg)}
 {
   const $ = id => document.getElementById(id);
   const f = $("f"), dn = $("dn"), er = $("er"), sm = $("sm");
-  f.addEventListener("submit", e => {
+  const GF = "https://docs.google.com/forms/d/e/1FAIpQLSeMd6_oNr_zON4xffp8VEMOHgRq6mW72yeI2PhQfYjvHlt64g/formResponse";
+  const AGREE = "동의합니다 (스터디 안내를 위해 이름·연락처·이메일을 수집하고, 과정 종료 1년 뒤 파기)";
+  const btn = f.querySelector('button[type=submit]');
+  f.addEventListener("submit", async e => {
     e.preventDefault();
     const nm = $("nm").value.trim(), ph = $("ph").value.trim(), cs = $("cs").value;
     const xpEl = f.querySelector('input[name=xp]:checked');
@@ -515,9 +518,34 @@ footer b{color:var(--bg)}
       "관심 분야: " + its,
       "신청 동기: " + ($("mo").value.trim() || "-")
     ].join("\n");
+    const fd = new FormData();
+    fd.append("entry.261873861", cs);
+    fd.append("entry.1301444043", xpEl.value);
+    fd.append("entry.1542626752", nm);
+    fd.append("entry.276067202", ph);
+    fd.append("entry.2120131183", $("em").value.trim());
+    fd.append("entry.509884477", $("rg").value.trim());
+    f.querySelectorAll('input[name=it]:checked').forEach(i => fd.append("entry.808458738", i.value));
+    fd.append("entry.1133129746", $("mo").value.trim());
+    fd.append("entry.1451440803", AGREE);
+    btn.disabled = true; btn.textContent = "보내는 중…";
+    let ok = true;
+    try { await fetch(GF, { method: "POST", mode: "no-cors", body: fd }); }
+    catch (x) { ok = false; }
+    btn.disabled = false; btn.textContent = "신청서 제출하기";
+    if (ok) {
+      $("dh").textContent = "신청이 접수되었습니다";
+      $("dp").textContent = "감사합니다. 운영진이 확인 후 남겨 주신 연락처로 연락드립니다. 스터디 공지는 네이버 카페에서도 확인하실 수 있어요.";
+      sm.hidden = true; $("cp").hidden = true;
+    } else {
+      $("dh").textContent = "인터넷 연결 문제로 전송되지 않았어요";
+      $("dp").textContent = "아래 신청서를 복사해 네이버 카페 스터디 신청 게시판에 올려 주세요.";
+      sm.hidden = false; $("cp").hidden = false;
+    }
     f.style.display = "none";
     dn.classList.add("on");
     dn.scrollIntoView({ block: "start" });
+    if (ok) f.reset();
   });
   $("cp").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(sm.textContent); $("cpm").textContent = "복사했습니다. 카페 게시판에 붙여 넣어 주세요."; }
